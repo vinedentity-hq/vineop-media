@@ -65,14 +65,22 @@ def text(im,s,f,x,y,fill,stroke=0,strokefill=None,shadow=None,angle=0,maxw=None,
     im.alpha_composite(layer,(int(x*S-layer.width/2),int(y*S-layer.height/2)))
 def footer(im,W,H,top,h,support,cta):
     d=ImageDraw.Draw(im)
-    d.rectangle([0,top*S,W*S,H*S if top+h>=H-2 else (top+h)*S],fill=WHITE)
-    text(im,support,font('mont700',38),W/2,top+h*0.24,CHAR,maxw=W-80,name='mont700',size=38)
+    f=font('mont700',38); lines=[support]
+    if d.textlength(support,font=f)/S > W-80 and W<=H:
+        w=support.split(' ')
+        i=min(range(1,len(w)),key=lambda i:max(d.textlength(' '.join(w[:i]),font=f),d.textlength(' '.join(w[i:]),font=f)))
+        lines=[' '.join(w[:i]),' '.join(w[i:])]
+        top-=40; h+=40
+    d.rectangle([0,top*S,W*S,H*S if top+h>=H-50 else (top+h)*S],fill=WHITE)
+    if len(lines)==1: text(im,support,f,W/2,top+h*0.24,CHAR,maxw=W-80,name='mont700',size=38)
+    else:
+        for i,l in enumerate(lines): text(im,l,f,W/2,top+42+i*47,CHAR,maxw=W-80,name='mont700',size=38)
     logo=Image.open(LOGO).convert('RGBA'); logo=logo.crop(logo.getbbox())
     lh=h*0.40; lw=lh*logo.width/logo.height
     if cta:
         lw=min(lw,W*0.40); lh=lw*logo.height/logo.width
     lg=logo.resize((int(lw*S),int(lh*S)),Image.LANCZOS)
-    cy=top+h*0.66
+    cy=top+h*0.66 if len(lines)==1 else top+h-(h-130)*0.5-8
     if cta:
         f=font('mont800',34); cw=d.textlength(cta,font=f)/S+76; ch=84
         gap=44; x0=(W-(cw+gap+lw))/2
